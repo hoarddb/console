@@ -14,6 +14,14 @@ databases, buckets, documents and the stores inside each document, and it starts
 You need a running `hoarddb-server` and the `SHA256:...` fingerprint it logs at start.
 
 ```bash
+go install github.com/hoarddb/console@latest
+console
+```
+
+Go installs the command as `console`, in `$(go env GOPATH)/bin` unless you set `GOBIN`. That directory must be
+on your `PATH`. To build from source under a longer name instead:
+
+```bash
 git clone https://github.com/hoarddb/console.git
 cd console
 go build -o hoarddb-console .

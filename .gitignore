@@ -4,5 +4,6 @@ join-issue.md
 prompts.md
 claude-scratch.md
 
-# Built binary
+# Built binaries
 /hoarddb-console
+/console

@@ -1,4 +1,4 @@
-module hoarddb-console
+module github.com/hoarddb/console
 
 go 1.27.5
 
