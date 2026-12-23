@@ -46,6 +46,7 @@ type writeIdleMsg struct{}
 type inputOverlay struct {
 	title    string
 	prompt   string
+	guide    string
 	value    string
 	mask     bool
 	onSubmit func(m model, value string) (tea.Model, tea.Cmd)
@@ -425,8 +426,14 @@ func (m model) updateOverlay(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 }
 
 func (m model) openInput(title, prompt, initial string, mask bool, onSubmit func(model, string) (tea.Model, tea.Cmd)) (tea.Model, tea.Cmd) {
+	return m.openInputWithGuide(title, prompt, "", initial, mask, onSubmit)
+}
+
+// openInputWithGuide opens a text prompt with a reference guide shown inside
+// the dialog below the input, such as the role descriptions on role dialogs.
+func (m model) openInputWithGuide(title, prompt, guide, initial string, mask bool, onSubmit func(model, string) (tea.Model, tea.Cmd)) (tea.Model, tea.Cmd) {
 	m.overlay = overlayInput
-	m.input = inputOverlay{title: title, prompt: prompt, value: initial, mask: mask, onSubmit: onSubmit}
+	m.input = inputOverlay{title: title, prompt: prompt, guide: guide, value: initial, mask: mask, onSubmit: onSubmit}
 	return m, nil
 }
 
@@ -838,10 +845,12 @@ func (m model) viewOverlay() string {
 		b.WriteString(helpStyle.Render("Any key closes"))
 		return modalStyle.Width(width).Render(b.String())
 	case overlayInput:
+		boxWidth := min(88, max(50, m.width-8))
+		innerWidth := max(20, boxWidth-6)
 		var b strings.Builder
 		b.WriteString(titleStyle.Render(m.input.title))
 		b.WriteString("\n\n")
-		b.WriteString(textStyle.Render(m.input.prompt))
+		b.WriteString(textStyle.Render(wrap(m.input.prompt, innerWidth)))
 		b.WriteString("\n\n")
 		shown := m.input.value
 		if m.input.mask {
@@ -850,9 +859,23 @@ func (m model) viewOverlay() string {
 		b.WriteString(titleStyle.Render("> "))
 		b.WriteString(textStyle.Render(shown))
 		b.WriteString(titleStyle.Render("█"))
+		if m.input.guide != "" {
+			b.WriteString("\n\n")
+			var guideLines []string
+			for i, line := range strings.Split(m.input.guide, "\n") {
+				style := helpStyle
+				if i == 0 {
+					style = dimStyle
+				}
+				for _, wrapped := range wrapLine(line, innerWidth) {
+					guideLines = append(guideLines, style.Render(wrapped))
+				}
+			}
+			b.WriteString(strings.Join(guideLines, "\n"))
+		}
 		b.WriteString("\n\n")
 		b.WriteString(helpStyle.Render("Enter confirm · Esc cancel · Ctrl+U clear"))
-		box := modalStyle.Width(min(88, max(50, m.width-8))).Render(b.String())
+		box := modalStyle.Width(boxWidth).Render(b.String())
 		return box
 	}
 	return ""

@@ -267,3 +267,65 @@ func TestFormHelpIsNotCutOff(t *testing.T) {
 		}
 	}
 }
+
+func usersScreen() model {
+	m := writableModel(screenUsers)
+	m.users.users = []ring.UserInfo{{
+		Name:    "ada",
+		Enabled: true,
+		Roles:   []ring.UserGrant{{Role: "reader", DB: "app"}},
+	}}
+	return m
+}
+
+func TestRoleDialogsShowRoleGuide(t *testing.T) {
+	roles := []string{"reader", "writer", "db-manager", "user-manager", "cluster-manager", "backup-operator", "restore-operator", "root"}
+	checkGuide := func(label string, m model) {
+		t.Helper()
+		if m.overlay != overlayInput || m.input.guide == "" {
+			t.Fatalf("%s: role guide was not shown (overlay=%v)", label, m.overlay)
+		}
+		view := m.viewOverlay()
+		for _, role := range roles {
+			if !strings.Contains(m.input.guide, role) || !strings.Contains(view, role) {
+				t.Errorf("%s: guide does not mention %q", label, role)
+			}
+		}
+		if !strings.Contains(view, "every database") {
+			t.Errorf("%s: guide does not explain the database scope", label)
+		}
+	}
+
+	for _, key := range []string{"g", "R"} {
+		m, _ := send(usersScreen(), typed(key))
+		checkGuide(key, m)
+	}
+
+	m, _ := send(usersScreen(), typed("n"), typed("grace"), keyEnter, typed("password"), keyEnter)
+	checkGuide("new user roles", m)
+
+	// Input dialogs unrelated to roles stay compact.
+	other, _ := send(writableModel(screenBuckets), typed("n"))
+	if other.input.guide != "" {
+		t.Fatalf("new bucket prompt should not show the role guide: %q", other.input.guide)
+	}
+}
+
+func TestRoleGuideFitsTheDialog(t *testing.T) {
+	roles := []string{"reader", "writer", "db-manager", "user-manager", "cluster-manager", "backup-operator", "restore-operator", "root"}
+	for _, width := range []int{60, 80, 120} {
+		m, _ := send(usersScreen(), typed("g"))
+		m.width, m.height = width, 40
+		view := m.viewOverlay()
+		for _, line := range strings.Split(view, "\n") {
+			if w := lipgloss.Width(line); w > width {
+				t.Errorf("width %d: line is %d columns wide: %q", width, w, line)
+			}
+		}
+		for _, role := range roles {
+			if !strings.Contains(view, role) {
+				t.Errorf("width %d: role %q is missing from the dialog", width, role)
+			}
+		}
+	}
+}

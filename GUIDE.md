@@ -150,7 +150,9 @@ Additional store keys:
 Reached with `u` from the databases screen. Split view: accounts on the data select screen, the selected
 account's status, roles, revision and timestamps on the data display screen. In write mode: `n` creates a
 user (name, password, roles), `a` changes a password, `e` enables/disables, `g` grants and `R` revokes a
-`role@database`, and `d` drops the account after typing its name.
+`role@database`, and `d` drops the account after typing its name. The role dialogs include a guide to the
+built-in roles (`reader`, `writer`, `db-manager`, `user-manager`, `cluster-manager`, `backup-operator`,
+`restore-operator`, `root`), what each grants, and how `@database` scoping works (`*` means every database).
 
 ## Node / cluster
 Reached with `i` from the databases screen. Read-only view of `DescribeNode` and the topology: node id,

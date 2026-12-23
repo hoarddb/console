@@ -84,6 +84,19 @@ func formatGrants(grants []ring.UserGrant) string {
 	return strings.Join(parts, ", ")
 }
 
+// rolesGuide is shown in the role dialogs: the built-in roles, what each one
+// grants, and how the database scope works.
+const rolesGuide = `Built-in roles (format role@database, e.g. reader@app)
+  reader             read docs/stores; list, count, search
+  writer             reader + insert/update/delete, store writes
+  db-manager         writer + create db/buckets, alter/drop buckets
+  user-manager       manage users, passwords, grants (store-wide, use @*)
+  cluster-manager    nodes/join, alter database, seeding (store-wide, use @*)
+  backup-operator    reader + dump/backup (even unreadable buckets)
+  restore-operator   restore/import
+  root               everything, all databases (administrator)
+Scope: a role applies only to the database after @; * means every database.`
+
 func (m model) reloadUsers() (tea.Model, tea.Cmd) {
 	m.busy = true
 	m.users.loading = true
@@ -114,7 +127,7 @@ func (m model) askNewUserPassword(name string) (tea.Model, tea.Cmd) {
 
 func (m model) askNewUserRoles(name, password string) (tea.Model, tea.Cmd) {
 	prompt := fmt.Sprintf("Roles for %s: comma-separated role@database (e.g. reader@app, writer@logs; empty for none)", name)
-	return m.openInput("New user", prompt, "", false, func(mm model, roles string) (tea.Model, tea.Cmd) {
+	return m.openInputWithGuide("New user", prompt, rolesGuide, "", false, func(mm model, roles string) (tea.Model, tea.Cmd) {
 		grants, err := parseGrants(roles)
 		if err != nil {
 			mm.errLine = err.Error()
@@ -228,7 +241,7 @@ func (m model) updateUsers(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 			return m.denyWrite()
 		}
 		name := user.Name
-		return m.openInput("Grant role", fmt.Sprintf("Role to grant to %s (role@database, e.g. reader@app)", name), "", false,
+		return m.openInputWithGuide("Grant role", fmt.Sprintf("Role to grant to %s (role@database, e.g. reader@app)", name), rolesGuide, "", false,
 			func(mm model, text string) (tea.Model, tea.Cmd) {
 				grants, err := parseGrants(text)
 				if err != nil {
@@ -256,7 +269,7 @@ func (m model) updateUsers(msg tea.KeyMsg) (tea.Model, tea.Cmd) {
 		if len(user.Roles) > 0 {
 			initial = user.Roles[0].Role + "@" + user.Roles[0].DB
 		}
-		return m.openInput("Revoke role", fmt.Sprintf("Role to revoke from %s (role@database)", name), initial, false,
+		return m.openInputWithGuide("Revoke role", fmt.Sprintf("Role to revoke from %s (role@database, e.g. reader@app)", name), rolesGuide, initial, false,
 			func(mm model, text string) (tea.Model, tea.Cmd) {
 				grants, err := parseGrants(text)
 				if err != nil {
